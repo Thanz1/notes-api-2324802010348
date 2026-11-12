@@ -1,63 +1,114 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <title>Báo cáo Bài 1 - Điện toán đám mây</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 40px; line-height: 1.6; color: #333; }
-        h1, h2 { color: #0366d6; }
-        table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
-        th, td { border: 1px solid #d1d5da; padding: 12px; text-align: left; }
-        th { background-color: #f6f8fa; }
-        ul { background-color: #f1f8ff; padding: 20px 20px 20px 40px; border-radius: 6px; }
-        li { margin-bottom: 10px; }
-    </style>
-</head>
-<body>
-    <h1>Báo cáo Bài 1: Lập trình trên máy ảo đám mây</h1>
-    <p><strong>Họ và tên:</strong> VŨ TRƯỜNG THÀNH | <strong>MSSV:</strong> 2324802010348</p>
-    
-    <h2>1. Bảng so sánh Môi trường (Bước 5)</h2>
-    <table>
-        <tr>
-            <th>Tiêu chí</th>
-            <th>Máy cá nhân</th>
-            <th>Codespace</th>
-        </tr>
-        <tr>
-            <td>Thời gian từ lúc bắt đầu đến khi chạy được node -v</td>
-            <td>Mất nhiều thời gian (cài đặt thủ công bộ cài Node.js, cấu hình biến môi trường PATH)</td>
-            <td>Dưới 2 phút (môi trường được dựng sẵn tự động qua container)</td>
-        </tr>
-        <tr>
-            <td>Số CPU, RAM (từ API)</td>
-            <td>Tùy phần cứng máy (15.7 GB RAM)[cite: 9]</td>
-            <td>2 CPUs, 7.8 GB RAM[cite: 8]</td>
-        </tr>
-        <tr>
-            <td>Hệ điều hành</td>
-            <td>Windows[cite: 9]</td>
-            <td>Linux 6.8.0-1064-azure[cite: 8]</td>
-        </tr>
-        <tr>
-            <td>Cách truy cập từ thiết bị khác</td>
-            <td>Phức tạp (cần cấu hình mạng nội bộ LAN, NAT port router hoặc dùng VPN)</td>
-            <td>Đơn giản, nhanh chóng qua tính năng Port Forwarding / Public URL của đám mây</td>
-        </tr>
-        <tr>
-            <td>Chi phí, đo bằng gì</td>
-            <td>Điện năng tiêu thụ thực tế tại chỗ (kWh)</td>
-            <td>Đo lường chi tiết bằng số Core-giờ (Core-hours) và chi phí thực tế trên Billing ($0.25)[cite: 9]</td>
-        </tr>
-    </table>
+<hr style="margin: 40px 0;">
+<section id="bai-2">
+  <h2>Báo cáo Bài 2: Ảo hóa, Container và Mô phỏng Trung tâm Dữ liệu</h2>
+  <p><strong>Nhóm thực hiện:</strong> Vũ Trường Thành (2324802010348) – Trần Anh Dũng – Hồ Công Tín</p>
 
-    <h2>2. Đối chiếu 5 đặc tính NIST (Bước 6)</h2>
-    <ul>
-        <li><strong>Tự phục vụ theo yêu cầu (On-demand self-service):</strong> Chủ động tự bấm nút tạo và khởi chạy Codespace trực tiếp trên giao diện web của GitHub mà không cần yêu cầu quản trị viên cấp phát phần cứng thủ công.</li>
-        <li><strong>Truy cập mạng diện rộng (Broad network access):</strong> Dễ dàng truy cập ứng dụng API từ xa bằng điện thoại thông minh thông qua đường dẫn Internet công cộng (Public URL).</li>
-        <li><strong>Gộp tài nguyên (Resource pooling):</strong> Chia sẻ hạ tầng phần cứng tập trung từ trung tâm dữ liệu của nhà cung cấp dưới dạng các máy ảo phân đoạn linh hoạt.</li>
-        <li><strong>Co giãn nhanh (Rapid elasticity):</strong> Có khả năng mở rộng hoặc thay đổi cấu hình tài nguyên (CPU, RAM) nhanh chóng theo nhu cầu tải công việc.</li>
-        <li><strong>Dịch vụ đo lường được (Measured service):</strong> Hệ thống tự động theo dõi và ghi nhận chính xác thời gian sử dụng tài nguyên (tính bằng core-giờ và chi phí hiển thị tại mục Billing)[cite: 9].</li>
-    </ul>
-</body>
-</html>
+  <h3>1. Package công khai trên GHCR &amp; Dockerfile</h3>
+  <ul>
+    <li><strong>Link Package GHCR:</strong> <a href="https://github.com/thanz1/notes-api/pkgs/container/notes-api" target="_blank">https://github.com/thanz1/notes-api/pkgs/container/notes-api</a></li>
+    <li><strong>Lệnh kéo image:</strong> <code>docker pull ghcr.io/thanz1/notes-api:1.0</code></li>
+  </ul>
+  <pre style="background:#f4f6f8; padding:12px; border-radius:6px; overflow-x:auto;"><code>FROM node:22-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY src ./src
+ENV PORT=3000
+EXPOSE 3000
+USER node
+CMD ["node", "src/server.js"]</code></pre>
+
+  <h3>2. Bảng 1: So sánh Máy ảo (Codespace) và Container (notes2)</h3>
+  <table border="1" cellpadding="8" cellspacing="0" style="border-collapse: collapse; width: 100%; margin-bottom: 20px;">
+    <thead style="background:#f0f4f8;">
+      <tr>
+        <th>Tiêu chí</th>
+        <th>Codespace (Máy ảo)</th>
+        <th>Container <code>notes2</code></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Thời gian khởi động</strong></td>
+        <td>Dưới 2 phút (dựng toàn bộ môi trường máy ảo từ Bài 1)</td>
+        <td><strong>0.410 giây</strong> (<code>real 0m0.410s</code>)</td>
+      </tr>
+      <tr>
+        <td><strong>Kích thước</strong></td>
+        <td>15 GB-tháng hạn mức đĩa</td>
+        <td><strong>251 MB</strong> (Disk Usage) / <strong>63.3 MB</strong> (Content Size)</td>
+      </tr>
+      <tr>
+        <td><strong>Nhân hệ điều hành</strong></td>
+        <td>Riêng (<code>Linux 6.8.0-1070-azure</code> qua Hypervisor)</td>
+        <td>Dùng chung nhân với máy chủ (<code>6.8.0-1070-azure</code>)</td>
+      </tr>
+      <tr>
+        <td><strong>Mức cô lập</strong></td>
+        <td><strong>Cao:</strong> Cô lập hoàn toàn phần cứng ảo hóa và nhân OS riêng.</td>
+        <td><strong>Trung bình:</strong> Cô lập tiến trình, mạng và giới hạn tài nguyên qua Linux Namespaces &amp; cgroups, dùng chung kernel.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>3. Bảng 2: Kết quả mô phỏng trung tâm dữ liệu với CloudSim Plus</h3>
+  <table border="1" cellpadding="8" cellspacing="0" style="border-collapse: collapse; width: 100%; margin-bottom: 20px;">
+    <thead style="background:#f0f4f8;">
+      <tr>
+        <th>Lần</th>
+        <th>Thay đổi cấu hình</th>
+        <th>Thời điểm hoàn thành cloudlet cuối (giây mô phỏng)</th>
+        <th>Ghi chú quan sát</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>0</strong></td>
+        <td>Giữ nguyên cấu hình mặc định (1 Host 8 cores, 2 VMs 4 cores, 4 Cloudlets 2 cores)</td>
+        <td><strong>20.1</strong></td>
+        <td>4 tác vụ chia đều trên 2 VM, chạy song song từ <code>0.1s</code> đến <code>20.1s</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>1</strong></td>
+        <td>Nhân đôi <code>VMS</code> (từ 2 lên 4)</td>
+        <td><strong>45.6</strong></td>
+        <td>Host chỉ có 8 cores nên chỉ cấp phát được 2 VM (mỗi VM 4 cores); 2 VM sau thiếu lõi khiến Broker trễ đến <code>25.6s</code> mới gửi tác vụ.</td>
+      </tr>
+      <tr>
+        <td><strong>2</strong></td>
+        <td>Nhân đôi <code>CLOUDLETS</code> (từ 4 lên 8)</td>
+        <td><strong>40.1</strong></td>
+        <td>8 tác vụ (tổng 16 cores) chia sẻ thời gian trên 8 cores của 2 VM nên thời gian thực thi tăng gấp đôi (<code>40.0s</code>).</td>
+      </tr>
+      <tr>
+        <td><strong>3</strong></td>
+        <td>Đổi bộ lập lịch sang <code>CloudletSchedulerSpaceShared</code></td>
+        <td><strong>20.1</strong></td>
+        <td>Mỗi VM có 4 cores và mỗi cloudlet dùng 2 cores nên 2 cloudlet trên mỗi VM vẫn chạy song song vừa đủ lõi mà không phải xếp hàng chờ.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>4. Trả lời câu hỏi phản biện</h3>
+  <ol>
+    <li>
+      <strong>Vì sao API trong container <code>notes2</code> vẫn báo <code>memoryGB</code> bằng RAM máy chủ (7.8 GB) dù đã giới hạn 128 MB? Ứng dụng Java hoặc Node.js cần lưu ý gì?</strong><br>
+      Hàm <code>os.totalmem()</code> và <code>os.cpus()</code> của Node.js đọc trực tiếp thông số phần cứng từ nhân hệ điều hành (<code>/proc/meminfo</code>, <code>/proc/cpuinfo</code>) dùng chung với máy chủ, trong khi giới hạn <code>--memory=128m</code> của Docker được áp đặt ở tầng <strong>Linux cgroups</strong>. Nếu không cấu hình nhận diện cgroups, ứng dụng sẽ cấp phát bộ nhớ vượt quá 128 MB và bị nhân Linux kích hoạt <strong>OOM Killer (Out-Of-Memory)</strong> giết chết tiến trình đột ngột. Với <strong>Node.js</strong>, cần giới hạn vùng nhớ heap bằng cờ <code>--max-old-space-size</code> (ví dụ <code>--max-old-space-size=96</code>); với <strong>Java (JVM)</strong>, cần dùng phiên bản hỗ trợ container-aware (JDK 10+) và thiết lập tỷ lệ RAM tối đa qua <code>-XX:MaxRAMPercentage=75.0</code>.
+    </li>
+    <li>
+      <strong>Time-shared và Space-shared khác nhau ra sao? Nhà cung cấp đám mây hướng thị trường sẽ chọn chính sách nào cho gói giá rẻ, vì sao?</strong><br>
+      <ul>
+        <li><strong>Time-shared (Chia sẻ thời gian):</strong> Các tác vụ/VM cùng chia nhỏ lát cắt thời gian CPU (context switching) để chạy đồng thời; khi tải tăng cao, tất cả đều chạy chậm lại tỷ lệ thuận nhưng không tác vụ nào bị chặn chờ khởi động.</li>
+        <li><strong>Space-shared (Chia sẻ không gian):</strong> Cấp phát độc quyền số lõi CPU cho từng tác vụ cho đến khi hoàn tất; tác vụ đến sau phải nằm trong hàng đợi (queue) nếu hết lõi trống, bù lại hiệu năng mỗi tác vụ ổn định và không tốn chi phí chuyển ngữ cảnh.</li>
+        <li><strong>Lựa chọn cho gói giá rẻ:</strong> Nhà cung cấp sẽ chọn <strong>Time-shared</strong> (kết hợp cơ chế <em>CPU overcommitment / burstable</em> như AWS T-series) để tận dụng tối đa thời gian nhàn rỗi của CPU vật lý, nhồi nhiều máy ảo/container trên cùng một máy chủ nhằm giảm giá thành trên mỗi người dùng.</li>
+      </ul>
+    </li>
+    <li>
+      <strong>Mô phỏng giúp ích gì trước khi thuê hạ tầng thật, và kết quả mô phỏng có thể sai lệch với thực tế ở điểm nào?</strong><br>
+      <ul>
+        <li><strong>Lợi ích:</strong> Giúp kiểm thử trước các kịch bản quá tải, xác định nút thắt cổ chai (thiếu lõi CPU, nghẽn hàng đợi), so sánh thuật toán lập lịch và ước tính chi phí/thời gian hoàn thành mà không tốn tiền thuê máy chủ thật hay gây gián đoạn hệ thống.</li>
+        <li><strong>Điểm sai lệch với thực tế:</strong> Mô phỏng lý tưởng hóa nhiều yếu tố vật lý như bỏ qua nhiễu băng thông mạng, độ trễ đọc/ghi ổ đĩa (I/O contention), chi phí chuyển ngữ cảnh (context switch) của hệ điều hành, thời gian khởi động lạnh (cold start) của container/VM và hiện tượng "hàng xóm ồn ào" (noisy neighbor) tranh chấp bộ nhớ đệm L3/RAM trên phần cứng thật.</li>
+      </ul>
+    </li>
+  </ol>
+</section>
