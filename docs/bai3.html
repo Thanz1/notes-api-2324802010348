@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bài 3 – Lưu trữ phân tán: NoSQL và Lưu trữ đối tượng</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; line-height: 1.6; color: #1e293b; background: #f8fafc; padding: 32px 16px; }
+    .container { max-width: 960px; margin: 0 auto; background: #fff; padding: 32px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    h1 { font-size: 1.75rem; color: #0f172a; margin-bottom: 6px; }
+    .meta { color: #64748b; font-size: 0.95rem; margin-bottom: 28px; padding-bottom: 16px; border-bottom: 1px solid #e2e8f0; }
+    h2 { font-size: 1.25rem; color: #0f172a; margin: 28px 0 12px; border-left: 4px solid #2563eb; padding-left: 10px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.95rem; }
+    th, td { border: 1px solid #cbd5e1; padding: 10px 12px; text-align: left; }
+    th { background: #f1f5f9; font-weight: 600; }
+    .num { text-align: center; font-variant-numeric: tabular-nums; }
+    .highlight { background: #eff6ff; border: 1px solid #bfdbfe; padding: 12px 16px; border-radius: 8px; margin: 12px 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 16px 0; }
+    .card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; background: #f8fafc; }
+    .card h3 { font-size: 1.05rem; margin-bottom: 12px; color: #1e40af; text-align: center; }
+    .diagram { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 0.9rem; }
+    .node { background: #fff; border: 1.5px solid #64748b; border-radius: 8px; padding: 8px 14px; text-align: center; font-weight: 600; }
+    .primary { border-color: #16a34a; background: #f0fdf4; color: #166534; }
+    .secondary { border-color: #2563eb; background: #eff6ff; color: #1e40af; }
+    .namenode { border-color: #d97706; background: #fffbeb; color: #92400e; }
+    .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .arrow { color: #64748b; font-size: 0.85rem; }
+    .qa { margin-bottom: 16px; padding: 14px 16px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fcfcfd; }
+    .qa strong { display: block; margin-bottom: 6px; color: #0f172a; }
+    a { color: #2563eb; word-break: break-all; }
+    code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Bài 3: Lưu trữ phân tán – NoSQL và Lưu trữ đối tượng</h1>
+    <div class="meta">
+      Sinh viên: <strong>Vũ Trường Thành</strong> &nbsp;|&nbsp; MSSV: <strong>2324802010348</strong> &nbsp;|&nbsp;
+      Repo: <a href="https://github.com/Thanz1/notes-api-2324802010348" target="_blank">notes-api-2324802010348</a>
+    </div>
+
+    <h2>1. Kiểm thử API CRUD và Lưu trữ đối tượng</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Thao tác</th>
+          <th>Endpoint</th>
+          <th class="num">Mã HTTP</th>
+          <th>Kết quả</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Tạo ghi chú mới</td><td><code>POST /notes</code></td><td class="num">201</td><td>Tạo thành công, trả về <code>_id</code></td></tr>
+        <tr><td>Lấy ghi chú / lọc theo tag</td><td><code>GET /notes/:id</code>, <code>GET /notes?tag=nosql</code></td><td class="num">200</td><td>Trả về danh sách / tài liệu JSON</td></tr>
+        <tr><td>Cập nhật ghi chú</td><td><code>PUT /notes/:id</code></td><td class="num">200</td><td>Cập nhật và kiểm tra ràng buộc hợp lệ</td></tr>
+        <tr><td>Dữ liệu không hợp lệ</td><td><code>POST /notes</code> với <code>{}</code></td><td class="num">400</td><td>Trả lỗi xác thực dữ liệu</td></tr>
+        <tr><td>Không tìm thấy ID</td><td><code>GET /notes/000000000000000000000000</code></td><td class="num">404</td><td>Báo không tìm thấy ghi chú</td></tr>
+        <tr><td>Xóa ghi chú</td><td><code>DELETE /notes/:id</code></td><td class="num">204</td><td>Xóa thành công, không nội dung trả về</td></tr>
+        <tr><td>Tải tệp đính kèm</td><td><code>POST /notes/:id/attachment</code></td><td class="num">200</td><td>Lưu lên Supabase Storage, trả về <code>attachmentUrl</code></td></tr>
+      </tbody>
+    </table>
+    <div class="highlight">
+      <strong>Link tệp đính kèm công khai trên Supabase Storage:</strong><br>
+      <a href="https://grebkkcofztyvehpvyfq.supabase.co/storage/v1/object/public/attachments/6afeb1e75e611c0ace118f29/1795076583969-note.txt" target="_blank">
+        https://grebkkcofztyvehpvyfq.supabase.co/storage/v1/object/public/attachments/6afeb1e75e611c0ace118f29/1795076583969-note.txt
+      </a>
+    </div>
+
+    <h2>2. Đo hiệu quả chỉ mục (scripts/explain.js)</h2>
+    <p>Truy vấn đo trên tập dữ liệu sau khi chèn 2.000 ghi chú mẫu: <code>Note.find({ tags: 'docker' })</code>.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Cách truy vấn</th>
+          <th class="num">docsExamined</th>
+          <th class="num">returned</th>
+          <th class="num">Thời gian (ms)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Quét toàn bộ (<code>$natural: 1</code>)</td><td class="num">3002</td><td class="num">571</td><td class="num">2</td></tr>
+        <tr><td>Dùng chỉ mục (<code>tags: 1</code>)</td><td class="num">571</td><td class="num">571</td><td class="num">0</td></tr>
+      </tbody>
+    </table>
+    <div class="highlight">
+      <strong>Tỉ số <code>docsExamined</code>:</strong> <code>3002 / 571 ≈ 5,26 lần</code>. Chỉ mục <code>{ tags: 1 }</code> giúp chỉ duyệt đúng 571 tài liệu trả về thay vì quét toàn bộ 3.002 tài liệu trong bộ sưu tập.
+    </div>
+
+    <h2>3. Sơ đồ và so sánh MongoDB Atlas (3 nút) – HDFS</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>MongoDB Atlas (Replica Set – 3 nút)</h3>
+        <div class="diagram">
+          <div class="node">Client / Notes API</div>
+          <div class="arrow">↓ Ghi / Đọc</div>
+          <div class="node primary">Primary (P)<br><small>shard-00-02</small></div>
+          <div class="arrow">↙ Oplog &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Oplog ↘</div>
+          <div class="row">
+            <div class="node secondary">Secondary (S)<br><small>shard-00-00</small></div>
+            <div class="node secondary">Secondary (S)<br><small>shard-00-01</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>HDFS (NameNode / DataNode – 3 bản sao)</h3>
+        <div class="diagram">
+          <div class="node">Client / Ứng dụng</div>
+          <div class="arrow">↓ (1) Hỏi metadata &nbsp; | &nbsp; (2) Đọc/Ghi block ↓</div>
+          <div class="node namenode">NameNode<br><small>Quản lý Namespace &amp; Block Map</small></div>
+          <div class="arrow">↓ Nhân bản pipeline từng Block (128 MB) ↓</div>
+          <div class="row">
+            <div class="node secondary">DataNode 1<br><small>Block A</small></div>
+            <div class="node secondary">DataNode 2<br><small>Block A</small></div>
+            <div class="node secondary">DataNode 3<br><small>Block A</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Tiêu chí</th>
+          <th>MongoDB Atlas (Replica Set)</th>
+          <th>HDFS (Hadoop)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Điểm giống</td><td colspan="2">Đều nhân bản 3 bản sao để chịu lỗi, chống mất dữ liệu và duy trì độ sẵn sàng khi một nút gặp sự cố.</td></tr>
+        <tr><td>Cơ chế điều phối</td><td>1 Primary nhận lệnh ghi, đồng bộ <code>oplog</code> sang 2 Secondary; tự bầu chọn Primary mới khi hỏng.</td><td>NameNode quản lý metadata; Client đọc/ghi trực tiếp tới các DataNode.</td></tr>
+        <tr><td>Đơn vị nhân bản</td><td>Cấp tài liệu / bộ sưu tập / database qua luồng <code>oplog</code>.</td><td>Từng khối dữ liệu (block, mặc định 128 MB) cắt ra từ tệp lớn.</td></tr>
+        <tr><td>Bài toán tối ưu</td><td>Truy vấn CRUD ngẫu nhiên, độ trễ thấp cho ứng dụng web/API.</td><td>Lưu tệp kích thước rất lớn, đọc/ghi tuần tự, xử lý phân tán theo lô (batch).</td></tr>
+      </tbody>
+    </table>
+
+    <h2>4. Trả lời câu hỏi phản biện</h2>
+    <div class="qa">
+      <strong>1. Khi bộ sưu tập tăng lên 2 triệu tài liệu và gói miễn phí giới hạn 100 thao tác/giây:</strong>
+      Với phân bố tương tự (tỉ số <code>docsExamined</code> khoảng 5,26 lần), quét toàn bộ buộc cơ sở dữ liệu đọc hết 2.000.000 tài liệu cho mỗi truy vấn, nhanh chóng làm cạn RAM working set và đẩy độ trễ lên nhiều giây, gây nghẽn hàng đợi (timeout) rất lâu trước khi chạm giới hạn 100 thao tác/giây. Dùng chỉ mục <code>{ tags: 1 }</code> giúp chỉ truy xuất phần tài liệu khớp tag, giảm mạnh tải đĩa/CPU.
+    </div>
+    <div class="qa">
+      <strong>2. Vì sao lưu tệp trên Supabase Storage rồi chỉ lưu URL trong MongoDB thay vì lưu thẳng vào tài liệu MongoDB?</strong>
+      Tài liệu BSON của MongoDB bị giới hạn tối đa 16 MB; nhúng tệp nhị phân trực tiếp làm phình dung lượng DB, tốn RAM working set, tăng băng thông nhân bản <code>oplog</code> và chậm truy vấn metadata. Object Storage tối ưu cho tệp tĩnh và cho phép tải trực tiếp qua URL công khai mà không đi qua máy chủ API.
+    </div>
+    <div class="qa">
+      <strong>3. Mục tiêu chung của con số 3 và sự khác nhau về đơn vị nhân bản giữa Atlas và HDFS:</strong>
+      Con số 3 nhằm đảm bảo khả năng chịu lỗi và tính sẵn sàng cao: khi 1 nút hỏng vẫn còn 2 bản sao khỏe mạnh để duy trì đa số phiếu bầu (quorum) ở Atlas và đủ nguồn khôi phục bản sao thứ 3 ở HDFS. Khác nhau ở đơn vị nhân bản: Atlas nhân bản đồng bộ cả database/collection ở mức document qua <code>oplog</code>, còn HDFS chia tệp thành các block (mặc định 128 MB) và nhân bản độc lập từng block trên các DataNode.
+    </div>
+  </div>
+</body>
+</html>
