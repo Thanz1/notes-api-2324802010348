@@ -1,5 +1,6 @@
 const express = require('express');
 const os = require('os');
+const notesRouter = require('./routes/notes');
 
 const app = express();
 app.use(express.json());
@@ -15,5 +16,7 @@ app.get('/', (req, res) => {
     time: new Date().toISOString()
   });
 });
+
+app.use('/notes', notesRouter);
 
 module.exports = app;
