@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bài 4 – Bảo mật ứng dụng đám mây</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; line-height: 1.6; color: #1e293b; background: #f8fafc; padding: 32px 16px; }
+    .container { max-width: 960px; margin: 0 auto; background: #fff; padding: 32px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    h1 { font-size: 1.75rem; color: #0f172a; margin-bottom: 6px; }
+    .meta { color: #64748b; font-size: 0.95rem; margin-bottom: 28px; padding-bottom: 16px; border-bottom: 1px solid #e2e8f0; }
+    h2 { font-size: 1.25rem; color: #0f172a; margin: 28px 0 12px; border-left: 4px solid #2563eb; padding-left: 10px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.95rem; }
+    th, td { border: 1px solid #cbd5e1; padding: 10px 12px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; font-weight: 600; }
+    .num { text-align: center; font-variant-numeric: tabular-nums; }
+    .highlight { background: #eff6ff; border: 1px solid #bfdbfe; padding: 12px 16px; border-radius: 8px; margin: 12px 0; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; }
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-warn { background: #fef3c7; color: #92400e; }
+    .badge-danger { background: #fee2e2; color: #991b1b; }
+    .checklist { list-style: none; margin: 12px 0; }
+    .checklist li { padding: 8px 12px; margin-bottom: 8px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; }
+    .checklist li::before { content: "☑ "; color: #16a34a; font-weight: 700; margin-right: 6px; }
+    .qa { margin-bottom: 16px; padding: 14px 16px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fcfcfd; }
+    .qa strong { display: block; margin-bottom: 6px; color: #0f172a; }
+    ul.cell-list { padding-left: 18px; margin: 0; }
+    ul.cell-list li { margin-bottom: 4px; }
+    a { color: #2563eb; word-break: break-all; }
+    code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Bài 4: Bảo mật ứng dụng đám mây</h1>
+    <div class="meta">
+      Sinh viên: <strong>Vũ Trường Thành</strong> &nbsp;|&nbsp; MSSV: <strong>2324802010348</strong> &nbsp;|&nbsp;
+      Repo: <a href="https://github.com/Thanz1/notes-api-2324802010348" target="_blank">notes-api-2324802010348</a>
+    </div>
+
+    <h2>1. Quản lý bí mật, Xác thực JWT &amp; Phân quyền (Phần A &amp; B)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Kịch bản kiểm thử</th>
+          <th>Yêu cầu / Cơ chế</th>
+          <th class="num">Kết quả</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Quản lý bí mật</td>
+          <td>Chuyển <code>MONGODB_URI</code>, <code>SUPABASE_URL</code>, <code>SUPABASE_SERVICE_KEY</code>, <code>JWT_SECRET</code> sang GitHub Codespaces Secrets, xóa tệp <code>.env</code>, xoay vòng bí mật cũ và bật Push protection + Dependabot alerts.</td>
+          <td class="num"><span class="badge badge-ok">Đạt</span></td>
+        </tr>
+        <tr>
+          <td>Truy cập <code>GET /notes</code> không có token</td>
+          <td>Middleware <code>requireAuth</code> chặn yêu cầu thiếu <code>Authorization: Bearer</code></td>
+          <td class="num"><code>401</code></td>
+        </tr>
+        <tr>
+          <td>Truy cập <code>GET /notes</code> có token hợp lệ</td>
+          <td>Xác thực chữ ký JWT bằng <code>JWT_SECRET</code> (thời hạn 1 giờ)</td>
+          <td class="num"><code>200</code></td>
+        </tr>
+        <tr>
+          <td>Kiểm thử chéo: <code>sv2</code> đọc ghi chú của <code>sv1</code></td>
+          <td>Lọc theo <code>{ _id, owner: req.user.sub }</code>, trả 404 thay vì 403 để không lộ sự tồn tại</td>
+          <td class="num"><code>404</code></td>
+        </tr>
+        <tr>
+          <td>Thử NoSQL Injection (<code>{"email":{"$gt":""}}</code>)</td>
+          <td>Hàm <code>readCredentials</code> kiểm tra kiểu chuỗi kết hợp <code>mongoose.set('sanitizeFilter', true)</code></td>
+          <td class="num"><code>401</code></td>
+        </tr>
+        <tr>
+          <td>Đăng nhập sai 25 lần liên tiếp</td>
+          <td><code>express-rate-limit</code> giới hạn 20 lượt / 15 phút trên <code>/auth</code></td>
+          <td class="num">Lần 21 → <code>429</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>2. Quét lỗ hổng Container bằng Trivy (Phần C)</h2>
+    <p>So sánh kích thước và số lượng lỗ hổng mức <code>HIGH</code> / <code>CRITICAL</code> giữa hai base image sau khi quét bằng <code>aquasec/trivy:latest</code>:</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Image</th>
+          <th class="num">Kích thước</th>
+          <th class="num">HIGH</th>
+          <th class="num">CRITICAL</th>
+          <th>Phân tách nguồn lỗ hổng</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>node:22-alpine</code> (<code>notes-api:alpine</code>)</td>
+          <td class="num"><strong>289 MB</strong></td>
+          <td class="num"><span class="badge badge-warn">10</span></td>
+          <td class="num"><span class="badge badge-ok">0</span></td>
+          <td>0 lỗ hổng OS (Alpine) + 10 HIGH từ gói phụ thuộc npm</td>
+        </tr>
+        <tr>
+          <td><code>node:22</code> (<code>notes-api:full</code>)</td>
+          <td class="num"><strong>1.67 GB</strong></td>
+          <td class="num"><span class="badge badge-danger">479</span></td>
+          <td class="num"><span class="badge badge-danger">20</span></td>
+          <td>469 HIGH, 20 CRITICAL từ OS (Debian) + 10 HIGH từ gói phụ thuộc npm</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="highlight">
+      <strong>Nhận xét:</strong> Dùng <code>node:22-alpine</code> giúp giảm kích thước image gần <strong>5,8 lần</strong> (1.67 GB → 289 MB) và loại bỏ hoàn toàn <strong>489 lỗ hổng HIGH/CRITICAL</strong> từ lớp hệ điều hành (giảm <code>CRITICAL</code> từ 20 xuống 0). Các cảnh báo thư viện Node.js còn lại được theo dõi thêm tại tab <strong>Security → Dependabot</strong> của repository.
+    </div>
+
+    <h2>3. Phân tích quyết định rủi ro: Mở Network Access 0.0.0.0/0 (Phần D)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 24%;">Hạng mục</th>
+          <th>Nội dung phân tích</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Quyết định cấu hình</strong></td>
+          <td>Mở <code>0.0.0.0/0</code> trong mục Network Access của MongoDB Atlas để tương thích với các môi trường không có IP đầu ra cố định như GitHub Codespaces hoặc nền tảng serverless.</td>
+        </tr>
+        <tr>
+          <td><strong>Rủi ro cụ thể</strong></td>
+          <td>
+            <ul class="cell-list">
+              <li>Mở rộng bề mặt tấn công (attack surface): mọi địa chỉ IP trên Internet đều có thể tiếp cận endpoint cơ sở dữ liệu.</li>
+              <li>Tăng nguy cơ dò mật khẩu (brute-force / credential stuffing) nếu thông tin xác thực yếu hoặc bị rò rỉ.</li>
+              <li>Nguy cơ bị khai thác lỗ hổng giao thức/dịch vụ (zero-day) hoặc tấn công tiêu hao kết nối (DoS) vào cụm gói miễn phí.</li>
+            </ul>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Biện pháp đang bù trừ</strong></td>
+          <td>
+            <ul class="cell-list">
+              <li><strong>Đặc quyền tối thiểu (Least Privilege):</strong> Tài khoản ứng dụng chỉ có quyền <code>readWrite</code> trên duy nhất cơ sở dữ liệu <code>notes</code>.</li>
+              <li><strong>Mật khẩu mạnh:</strong> Sinh ngẫu nhiên có độ entropy cao và đã xoay vòng sau khi kiểm tra lịch sử Git.</li>
+              <li><strong>Mã hóa đường truyền:</strong> MongoDB Atlas bắt buộc kết nối qua TLS/SSL, chống nghe lén.</li>
+              <li><strong>Bảo vệ bí mật:</strong> Lưu <code>MONGODB_URI</code> trong Codespaces Secrets, không đưa vào mã nguồn, kết hợp bật GitHub Push protection.</li>
+            </ul>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Phương án tốt hơn khi có ngân sách</strong></td>
+          <td>
+            <ul class="cell-list">
+              <li><strong>IP tĩnh (Static Outbound IP):</strong> Triển khai API qua NAT Gateway hoặc máy chủ có IP cố định và chỉ whitelist đúng IP đó trên Atlas.</li>
+              <li><strong>Private Endpoint / VPC Peering:</strong> Nâng cấp lên gói Atlas (M10+) để kết nối mạng riêng nội bộ (AWS PrivateLink / Azure Private Link / VPC Peering), đóng hoàn toàn truy cập từ Internet công cộng.</li>
+            </ul>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>4. Điểm kiểm tra</h2>
+    <ul class="checklist">
+      <li>Lịch sử Git không còn bí mật còn hiệu lực (đã xoay vòng khóa mới vào Codespaces Secrets); Push protection và Dependabot alerts đã bật.</li>
+      <li>Không token → <code>401</code>; người dùng B (<code>sv2</code>) đọc ghi chú của người dùng A (<code>sv1</code>) nhận <code>404</code>.</li>
+      <li>Lần đăng nhập thứ 21 trong 15 phút nhận mã <code>429 Too Many Requests</code>.</li>
+      <li>Đã có bảng so sánh kích thước và kết quả quét Trivy của hai image <code>node:22-alpine</code> và <code>node:22</code>.</li>
+    </ul>
+
+    <h2>5. Trả lời câu hỏi phản biện</h2>
+    <div class="qa">
+      <strong>1. JWT có thời hạn 1 giờ và không lưu trên máy chủ. Nếu token bị lộ, hệ thống làm gì được trong 1 giờ đó? Đề xuất một cách khắc phục và nêu chi phí của nó.</strong>
+      Do JWT là cơ chế phi trạng thái (<em>stateless</em>), máy chủ chỉ xác minh chữ ký và thời hạn (<code>exp</code>) nên trong 1 giờ còn lại hệ thống không thể thu hồi riêng lẻ token bị lộ (nếu đổi <code>JWT_SECRET</code> sẽ làm toàn bộ người dùng khác bị đăng xuất theo).<br>
+      <em>Cách khắc phục:</em> Dùng danh sách thu hồi (Token Denylist/Blacklist) lưu mã <code>jti</code> của token bị hủy vào Redis với TTL bằng thời gian sống còn lại; hoặc rút ngắn thời hạn Access Token (5–15 phút) kết hợp Refresh Token lưu trạng thái trong DB/Redis.<br>
+      <em>Chi phí:</em> Mất tính hoàn toàn stateless của JWT; phát sinh thêm hạ tầng lưu trữ (Redis/DB), tăng độ trễ do phải tra cứu mạng ở mỗi yêu cầu (hoặc mỗi lần cấp lại token) và tăng độ phức tạp vận hành.
+    </div>
+    <div class="qa">
+      <strong>2. Vì sao image Alpine thường có ít lỗ hổng hơn? Ít lỗ hổng được báo cáo có đồng nghĩa với an toàn hơn không?</strong>
+      Alpine Linux là bản phân phối tối giản (dùng <code>musl libc</code> và <code>BusyBox</code>), không đóng gói sẵn hàng trăm thư viện hệ thống và công cụ thừa như Debian (<code>node:22</code>), nên bề mặt tấn công và số lượng gói cần vá nhỏ hơn rất nhiều.<br>
+      Tuy nhiên, <strong>ít lỗ hổng được báo cáo không đồng nghĩa tuyệt đối là an toàn hơn</strong>: công cụ quét chỉ phát hiện các CVE đã biết trong cơ sở dữ liệu; ứng dụng vẫn có thể mất an toàn do lỗ hổng zero-day, cấu hình sai (chạy container bằng quyền <code>root</code>), lộ bí mật, lỗi phân quyền trong mã nguồn hoặc lỗ hổng ngay trong các gói npm (như 10 lỗ hổng HIGH xuất hiện trên cả hai image).
+    </div>
+    <div class="qa">
+      <strong>3. Theo mô hình trách nhiệm chia sẻ, trong bài này phần nào thuộc trách nhiệm của MongoDB/Supabase, phần nào thuộc về nhóm phát triển?</strong>
+      <strong>MongoDB Atlas &amp; Supabase (Security <em>of</em> the Cloud):</strong> Bảo mật vật lý trung tâm dữ liệu, hạ tầng phần cứng/mạng, hệ điều hành máy chủ DB/Storage, vá lỗi nền tảng MongoDB/Supabase, cung cấp mã hóa đường truyền TLS và cơ chế nhân bản đảm bảo tính sẵn sàng.<br>
+      <strong>Nhóm phát triển (Security <em>in</em> the Cloud):</strong> Cấu hình Network Access, cấp quyền tài khoản theo nguyên tắc tối thiểu, quản lý và xoay vòng bí mật (<code>MONGODB_URI</code>, <code>SUPABASE_SERVICE_KEY</code>, <code>JWT_SECRET</code>), cài đặt xác thực JWT và phân quyền theo <code>owner</code>, chống NoSQL injection, cấu hình <code>helmet</code>/<code>rate-limit</code>, cũng như quét và cập nhật lỗ hổng thư viện phụ thuộc (<code>npm audit</code>, Trivy, Dependabot).
+    </div>
+  </div>
+</body>
+</html>

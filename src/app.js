@@ -1,9 +1,16 @@
 const express = require('express');
 const os = require('os');
+const mongoose = require('mongoose');
+const helmet = require('helmet');
+const { rateLimit } = require('express-rate-limit');
+const authRouter = require('./routes/auth');
 const notesRouter = require('./routes/notes');
 
+mongoose.set('sanitizeFilter', true);
 const app = express();
-app.use(express.json());
+app.set('trust proxy', 1);
+app.use(helmet());
+app.use(express.json({ limit: '100kb' }));
 
 app.get('/', (req, res) => {
   res.json({
@@ -17,6 +24,7 @@ app.get('/', (req, res) => {
   });
 });
 
+app.use('/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: 20 }), authRouter);
 app.use('/notes', notesRouter);
 
 module.exports = app;
