@@ -4,57 +4,38 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/user');
 
 const router = express.Router();
-const emailPattern = /^\S+@\S+\.\S+$/;
 
+// Chỉ chấp nhận chuỗi: chặn việc gửi đối tượng như {"$gt": ""} vào truy vấn
 function readCredentials(body) {
-  if (
-    !body ||
-    typeof body.email !== 'string' ||
-    typeof body.password !== 'string' ||
-    !emailPattern.test(body.email) ||
-    body.password.length < 8
-  ) {
-    return null;
-  }
-
-  return { email: body.email.toLowerCase(), password: body.password };
+  const { email, password } = body ?? {};
+  if (typeof email !== 'string' || typeof password !== 'string') return null;
+  if (!/^\S+@\S+\.\S+$/.test(email) || password.length < 8) return null;
+  return { email: email.toLowerCase().trim(), password };
 }
 
 router.post('/register', async (req, res) => {
-  const credentials = readCredentials(req.body);
-  if (!credentials) {
-    return res.status(400).json({ error: 'Email hoặc mật khẩu không hợp lệ' });
+  const cred = readCredentials(req.body);
+  if (!cred) return res.status(400).json({ error: 'Cần email hợp lệ và mật khẩu từ 8 ký tự' });
+  if (await User.exists({ email: cred.email })) {
+    return res.status(409).json({ error: 'Email đã được đăng ký' });
   }
-
-  try {
-    const passwordHash = await bcrypt.hash(credentials.password, 10);
-    const user = await User.create({ email: credentials.email, passwordHash });
-    return res.status(201).json({ id: user._id.toString(), email: user.email });
-  } catch (err) {
-    if (err.code === 11000) {
-      return res.status(409).json({ error: 'Email đã được đăng ký' });
-    }
-    throw err;
-  }
+  const passwordHash = await bcrypt.hash(cred.password, 10);
+  const user = await User.create({ email: cred.email, passwordHash });
+  res.status(201).json({ id: user._id, email: user.email });
 });
 
 router.post('/login', async (req, res) => {
-  const credentials = readCredentials(req.body);
-  if (!credentials) {
-    return res.status(400).json({ error: 'Email hoặc mật khẩu không hợp lệ' });
-  }
-
-  const user = await User.findOne({ email: credentials.email });
-  if (!user || !(await bcrypt.compare(credentials.password, user.passwordHash))) {
-    return res.status(401).json({ error: 'Email hoặc mật khẩu không đúng' });
-  }
+  const cred = readCredentials(req.body);
+  const user = cred && (await User.findOne({ email: cred.email }));
+  const ok = user && (await bcrypt.compare(cred.password, user.passwordHash));
+  if (!ok) return res.status(401).json({ error: 'Sai email hoặc mật khẩu' });
 
   const token = jwt.sign(
-    { email: user.email },
+    { sub: user._id.toString(), email: user.email },
     process.env.JWT_SECRET,
-    { subject: user._id.toString(), expiresIn: '1h' }
+    { expiresIn: '1h' }
   );
-  return res.json({ token });
+  res.json({ token });
 });
 
 module.exports = router;
