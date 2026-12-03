@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bài 5 – Triển khai qua các mô hình dịch vụ: PaaS, IaaS, SaaS</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; line-height: 1.6; color: #1e293b; background: #f8fafc; padding: 32px 16px; }
+    .container { max-width: 960px; margin: 0 auto; background: #fff; padding: 32px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    h1 { font-size: 1.75rem; color: #0f172a; margin-bottom: 6px; }
+    .meta { color: #64748b; font-size: 0.95rem; margin-bottom: 28px; padding-bottom: 16px; border-bottom: 1px solid #e2e8f0; }
+    h2 { font-size: 1.25rem; color: #0f172a; margin: 28px 0 12px; border-left: 4px solid #2563eb; padding-left: 10px; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 0.95rem; }
+    th, td { border: 1px solid #cbd5e1; padding: 10px 12px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; font-weight: 600; }
+    .num { text-align: center; font-variant-numeric: tabular-nums; }
+    .highlight { background: #eff6ff; border: 1px solid #bfdbfe; padding: 12px 16px; border-radius: 8px; margin: 12px 0; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; }
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-ncc { background: #e0f2fe; color: #0369a1; }
+    .badge-nhom { background: #fef3c7; color: #92400e; }
+    .checklist { list-style: none; margin: 12px 0; }
+    .checklist li { padding: 8px 12px; margin-bottom: 8px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; }
+    .checklist li::before { content: "☑ "; color: #16a34a; font-weight: 700; margin-right: 6px; }
+    .qa { margin-bottom: 16px; padding: 14px 16px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fcfcfd; }
+    .qa strong { display: block; margin-bottom: 6px; color: #0f172a; }
+    a { color: #2563eb; word-break: break-all; }
+    code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Bài 5: Triển khai qua các mô hình dịch vụ (PaaS, IaaS, SaaS)</h1>
+    <div class="meta">
+      Sinh viên: <strong>Vũ Trường Thành</strong> &nbsp;|&nbsp; MSSV: <strong>2324802010348</strong> &nbsp;|&nbsp;
+      API Vercel: <a href="https://notes-api-2324802010348.vercel.app" target="_blank">https://notes-api-2324802010348.vercel.app</a>
+    </div>
+
+    <h2>1. Kiểm thử tự động CI &amp; Triển khai PaaS/Serverless (Phần A &amp; B)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Hạng mục</th>
+          <th>Mô tả thực hiện</th>
+          <th class="num">Kết quả</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>GitHub Actions CI</td>
+          <td>Cài đặt <code>supertest</code>, viết 4 test case trong <code>test/app.test.js</code>, cấu hình workflow <code>.github/workflows/ci.yml</code> (test Xanh → cố ý sửa assert Đỏ → sửa lại Xanh). Tab Actions: <a href="https://github.com/Thanz1/notes-api-2324802010348/actions" target="_blank">Xem lịch sử chạy</a></td>
+          <td class="num"><span class="badge badge-ok">4/4 Pass</span></td>
+        </tr>
+        <tr>
+          <td>Triển khai Vercel (<code>sin1</code>)</td>
+          <td>Tạo điểm vào serverless <code>api/index.js</code> tái sử dụng kết nối MongoDB (<code>ready</code>), cấu hình <code>vercel.json</code> vùng Singapore và nạp 4 biến môi trường bảo mật.</td>
+          <td class="num"><span class="badge badge-ok">Ready</span></td>
+        </tr>
+        <tr>
+          <td>Kiểm thử chức năng trên Vercel</td>
+          <td>Đăng ký (<code>201</code>), chặn thiếu token (<code>401</code>), tạo/đọc/cập nhật ghi chú (<code>201</code>/<code>200</code>), tải tệp đính kèm lên Supabase Storage (<code>200</code>), xóa ghi chú (<code>204</code>).</td>
+          <td class="num"><span class="badge badge-ok">Đạt</span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>2. Đo độ trễ khởi động lạnh (Cold Start) trên Vercel</h2>
+    <p>Sau khi để ứng dụng nghỉ khoảng 15 phút để phiên bản serverless tự thu hồi, tiến hành đo 5 yêu cầu <code>GET /</code> liên tiếp:</p>
+    <table>
+      <thead>
+        <tr>
+          <th class="num">Lần gọi 1 (Cold Start)</th>
+          <th class="num">Lần gọi 2 (Warm)</th>
+          <th class="num">Lần gọi 3 (Warm)</th>
+          <th class="num">Lần gọi 4 (Warm)</th>
+          <th class="num">Lần gọi 5 (Warm)</th>
+          <th class="num">TB 4 lần sau</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="num"><strong>1.383354 s</strong></td>
+          <td class="num">0.056302 s</td>
+          <td class="num">0.066874 s</td>
+          <td class="num">0.039995 s</td>
+          <td class="num">0.044651 s</td>
+          <td class="num"><strong>0.052 s</strong></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="highlight">
+      <strong>Nhận xét:</strong> Lần gọi đầu tiên mất <strong>1,383 giây</strong> do nền tảng phải khởi tạo container thực thi và thiết lập kết nối tới MongoDB Atlas. Từ lần thứ 2 trở đi, phiên bản hàm đã ấm và tái sử dụng biến kết nối <code>ready</code> nên độ trễ giảm xuống trung bình chỉ còn <strong>0,052 giây (~52 ms)</strong>, nhanh hơn gần <strong>26,6 lần</strong>.
+    </div>
+
+    <h2>3. Ma trận trách nhiệm chia sẻ (Phần D)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Lớp</th>
+          <th class="num">Azure VM (IaaS)</th>
+          <th class="num">Vercel (PaaS/FaaS)</th>
+          <th class="num">MongoDB Atlas (DBaaS)</th>
+          <th class="num">GitHub (SaaS)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Phần cứng, mạng vật lý</td>
+          <td class="num"><span class="badge badge-ncc">NCC</span></td>
+          <td class="num"><span class="badge badge-ncc">NCC</span></td>
+          <td class="num"><span class="badge badge-ncc">NCC</span></td>
+          <td class="num"><span class="badge badge-ncc">NCC</span></td>
+        </tr>
+        <tr>
+          <td>Ảo hóa</td>
+          <td class="num"><span class="badge badge-ncc">NCC</span></td>
+          <td class="num"><span class="badge badge-ncc">NCC</span></td>
+          <td class="num"><span class="badge badge-ncc">NCC</span></td>
+          <td class="num"><span class="badge badge-ncc">NCC</span></td>
+        </tr>
+        <tr>
+          <td>Hệ điều hành, vá lỗi</td>
+          <td class="num"><span class="badge badge-nhom">Nhóm</span></td>
+          <td class="num"><span class="badge badge-ncc">NCC</span></td>
+          <td class="num"><span class="badge badge-ncc">NCC</span></td>
+          <td class="num"><span class="badge badge-ncc">NCC</span></td>
+        </tr>
+        <tr>
+          <td>Runtime (Node.js, MongoDB server)</td>
+          <td class="num"><span class="badge badge-nhom">Nhóm</span></td>
+          <td class="num"><span class="badge badge-ncc">NCC</span></td>
+          <td class="num"><span class="badge badge-ncc">NCC</span></td>
+          <td class="num"><span class="badge badge-ncc">NCC</span></td>
+        </tr>
+        <tr>
+          <td>Mã ứng dụng</td>
+          <td class="num"><span class="badge badge-nhom">Nhóm</span></td>
+          <td class="num"><span class="badge badge-nhom">Nhóm</span></td>
+          <td class="num"><span class="badge badge-ncc">NCC</span></td>
+          <td class="num"><span class="badge badge-ncc">NCC</span></td>
+        </tr>
+        <tr>
+          <td>Dữ liệu và phân quyền truy cập</td>
+          <td class="num"><span class="badge badge-nhom">Nhóm</span></td>
+          <td class="num"><span class="badge badge-nhom">Nhóm</span></td>
+          <td class="num"><span class="badge badge-nhom">Nhóm</span></td>
+          <td class="num"><span class="badge badge-nhom">Nhóm</span></td>
+        </tr>
+        <tr>
+          <td>Co giãn khi tải tăng</td>
+          <td class="num"><span class="badge badge-nhom">Nhóm</span></td>
+          <td class="num"><span class="badge badge-ncc">NCC</span></td>
+          <td class="num"><span class="badge badge-ncc">NCC</span></td>
+          <td class="num"><span class="badge badge-ncc">NCC</span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>4. Bảng số liệu so sánh triển khai</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Tiêu chí</th>
+          <th>Vercel (PaaS/FaaS)</th>
+          <th>Azure VM (IaaS – Tùy chọn)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Số bước thao tác đến khi chạy được</strong></td>
+          <td><strong>6 bước</strong> (tạo <code>api/index.js</code>, <code>vercel.json</code>, import repo, nhập 4 biến môi trường, bấm Deploy)</td>
+          <td><em>Không thực hiện (phần tùy chọn)</em></td>
+        </tr>
+        <tr>
+          <td><strong>Độ trễ lần gọi đầu / trung bình 4 lần sau (giây)</strong></td>
+          <td><strong>1.383 s / 0.052 s</strong></td>
+          <td><em>Không thực hiện (phần tùy chọn)</em></td>
+        </tr>
+        <tr>
+          <td><strong>Ai cập nhật Node.js khi có bản vá</strong></td>
+          <td><strong>NCC</strong> (Vercel tự quản lý và cập nhật runtime Node.js 22)</td>
+          <td><strong>Nhóm</strong> (tự SSH vào máy ảo và cập nhật OS/image thủ công)</td>
+        </tr>
+        <tr>
+          <td><strong>Chi phí trong tháng</strong></td>
+          <td><strong>0 VNĐ</strong> (gói Hobby miễn phí)</td>
+          <td><em>Không thực hiện (sử dụng tín dụng Azure for Students nếu triển khai)</em></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>5. Điểm kiểm tra</h2>
+    <ul class="checklist">
+      <li>Tab Actions trên GitHub có ít nhất một lần chạy đỏ (<code>Test CI fail</code>) và lần chạy xanh mới nhất (<code>Fix CI test</code>).</li>
+      <li>API trên Vercel thực hiện đầy đủ đăng ký, đăng nhập, CRUD ghi chú và tải tệp đính kèm lên Supabase Storage.</li>
+      <li>Đã ghi nhận đầy đủ 5 giá trị đo độ trễ khởi động lạnh (<code>1.383354 s</code> cho lần đầu và trung bình <code>0.052 s</code> cho 4 lần sau).</li>
+    </ul>
+
+    <h2>6. Trả lời câu hỏi phản biện</h2>
+    <div class="qa">
+      <strong>1. Một cửa hàng nhỏ ở Thủ Dầu Một có lượng truy cập thấp, dồn vào giờ trưa và tối. Đề xuất mô hình dịch vụ cho họ và lập luận bằng số liệu khởi động lạnh, chi phí, công vận hành.</strong>
+      Đề xuất sử dụng mô hình <strong>PaaS / Serverless (như Vercel)</strong>:<br>
+      • <em>Khởi động lạnh:</em> Từ số liệu đo thực tế, yêu cầu đầu tiên sau khi nghỉ chỉ mất <strong>1,383 giây</strong> và các yêu cầu liên tiếp sau đó chỉ còn trung bình <strong>0,052 giây (~52 ms)</strong>. Trong khung giờ cao điểm trưa và tối có khách truy cập liên tục, hàm luôn ở trạng thái ấm nên phản hồi gần như tức thì, còn độ trễ ~1,38 giây ở lượt đầu tiên hoàn toàn chấp nhận được.<br>
+      • <em>Chi phí:</em> Gói miễn phí (Hobby) đáp ứng dư sức lưu lượng thấp của cửa hàng (<strong>0 VNĐ/tháng</strong>), không lãng phí tiền thuê máy ảo chạy không tải suốt buổi sáng hay nửa đêm.<br>
+      • <em>Công vận hành:</em> Cửa hàng không cần nhân sự IT quản trị hệ điều hành, vá lỗi bảo mật hay cấu hình cân bằng tải; chỉ cần đẩy mã nguồn lên GitHub là hệ thống tự kiểm thử và cập nhật.
+    </div>
+    <div class="qa">
+      <strong>2. Vì sao api/index.js phải giữ biến ready bên ngoài hàm xử lý? Điều gì xảy ra với số kết nối tới Atlas (giới hạn 500 ở gói miễn phí) nếu mỗi yêu cầu mở một kết nối mới?</strong>
+      • <em>Lý do giữ biến <code>ready</code> bên ngoài hàm xử lý:</em> Trong môi trường serverless, các biến khai báo ở phạm vi toàn cục (<em>module scope</em>) được giữ lại trong bộ nhớ của phiên bản hàm suốt thời gian ấm (<em>warm</em>). Nhờ <code>ready ??= connectDB(...)</code>, chỉ yêu cầu đầu tiên (cold start) khởi tạo kết nối và lưu lại Promise, còn các yêu cầu sau tái sử dụng ngay kết nối đã mở mà không mất thời gian bắt tay TCP/TLS và xác thực lại với Atlas.<br>
+      • <em>Hậu quả nếu mỗi yêu cầu mở kết nối mới:</em> Mỗi lượt gọi API sẽ tốn thêm hàng trăm mili-giây thiết lập kết nối và không đóng ngay sau khi trả phản hồi. Khi có nhiều yêu cầu đồng thời hoặc nhiều phiên bản hàm serverless chạy song song, số kết nối mở đồng thời sẽ nhanh chóng chạm trần <strong>500 kết nối</strong> của gói Atlas M0 miễn phí, gây lỗi từ chối kết nối và làm gián đoạn dịch vụ.
+    </div>
+    <div class="qa">
+      <strong>3. GitHub vừa là SaaS (bạn dùng giao diện web), vừa cung cấp Actions và Codespaces. Ranh giới giữa các mô hình dịch vụ có luôn rõ ràng không? Cho ví dụ.</strong>
+      Ranh giới giữa các mô hình dịch vụ <strong>không phải lúc nào cũng tách bạch tuyệt đối</strong>, vì các nền tảng đám mây hiện đại thường tích hợp nhiều lớp dịch vụ (SaaS, PaaS, IaaS) trong cùng một hệ sinh thái.<br>
+      • <em>Ví dụ 1 (GitHub):</em> Giao diện web quản lý kho mã nguồn, Issues, Pull Request là <strong>SaaS</strong>; <strong>GitHub Actions</strong> hoạt động theo kiểu <strong>PaaS/FaaS</strong> (người dùng chỉ khai báo file workflow YAML, nền tảng tự cấp phát runner chạy kiểm thử rồi thu hồi); còn <strong>GitHub Codespaces</strong> cung cấp nguyên một môi trường container/máy ảo Ubuntu có quyền <code>sudo</code>, terminal và chạy Docker tương tự <strong>IaaS/CaaS</strong>.<br>
+      • <em>Ví dụ 2 (Vercel):</em> Bảng điều khiển quản trị dự án, xem log và tạo đường dẫn xem trước (Preview URL) mang trải nghiệm trực quan như <strong>SaaS</strong>, nhưng lõi thực thi bên dưới lại là <strong>PaaS / FaaS</strong> (Serverless Functions).
+    </div>
+  </div>
+</body>
+</html>
